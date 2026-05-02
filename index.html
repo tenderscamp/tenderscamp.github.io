@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cerdana — Cerdas Kelola Dana Tanpa Kendala</title>
+  <style>
+    /* ===== RESET ===== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #091A2A;
+      padding: 0;
+      cursor: none;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; text-decoration: none; }
+    ul { list-style: none; }
+
+    /* ===== CUSTOM CURSOR ===== */
+    .cursor-dot {
+      width: 8px; height: 8px;
+      background: beige;
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 99999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease;
+    }
+    .cursor-ring {
+      width: 32px; height: 32px;
+      border: 2px solid rgba(245,245,220,0.5);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 99998;
+      transform: translate(-50%, -50%);
+      transition: all 0.15s ease;
+    }
+    .cursor-ring.hovered {
+      width: 48px; height: 48px;
+      background: rgba(245,245,220,0.08);
+      border-color: beige;
+    }
+
+    /* ===== SCROLL REVEAL BASE ===== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.reveal-left {
+      transform: translateX(-50px);
+    }
+    .reveal.reveal-right {
+      transform: translateX(50px);
+    }
+    .reveal.reveal-scale {
+      transform: scale(0.88);
+      opacity: 0;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0) translateX(0) scale(1);
+    }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+
+    /* ===== LAYOUT ===== */
+    .container { width: 90%; max-width: 1100px; margin: 0 auto; }
+    .section { padding: 80px 0; }
+    .section-title { font-size: 2rem; text-align: center; margin-bottom: 12px; color: beige; }
+    .section-sub { text-align: center; color: white; margin-bottom: 48px; }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-block; padding: 12px 22px; border-radius: 999px;
+      font-weight: 600; font-size: 0.95rem; transition: all .25s ease;
+      border: 2px solid transparent; cursor: none;
+      position: relative; overflow: hidden;
+    }
+    /* Ripple effect */
+    .btn::after {
+      content: '';
+      position: absolute;
+      width: 0; height: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      transition: width 0.4s ease, height 0.4s ease, opacity 0.4s ease;
+      opacity: 0;
+    }
+    .btn:active::after {
+      width: 200px; height: 200px; opacity: 0;
+    }
+    .btn-primary { background: navy; color: #fff; }
+    .btn-primary:hover { background: white; color: navy; border-color: navy; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,128,0.3); }
+    .btn-ghost { background: white; color: navy; border-color: navy; }
+    .btn-ghost:hover { background: navy; color: #fff; border-color: white; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,128,0.3); }
+    .btn-small { padding: 8px 16px; background: navy; color: #fff; border-radius: 999px; font-weight: 600; cursor: none; transition: all .2s; }
+    .btn-small:hover { background: white; color: navy; transform: translateY(-1px); }
+    .btn-lg { padding: 16px 32px; font-size: 1.05rem; }
+    .btn-block { display: block; text-align: center; margin-top: auto; width: 100%; }
+
+    /* ===== NAVBAR ===== */
+    .navbar {
+      position: fixed;
+      background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      width: 100%;
+      top: 0;
+      z-index: 1000;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    .navbar.scrolled {
+      background: rgba(9,26,42,0.95);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; color: beige;
+      cursor: none; transition: transform 0.2s;
+    }
+    .logo:hover { transform: scale(1.05); }
+    .logo-img {
+      height: 38px; width: 38px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 6px rgba(20,184,166,0.4));
+      transition: filter 0.3s ease, transform 0.3s ease;
+    }
+    .logo:hover .logo-img {
+      filter: drop-shadow(0 0 12px rgba(20,184,166,0.8));
+      transform: rotate(10deg) scale(1.1);
+    }
+    /* Footer logo variant */
+    .footer .logo-img { height: 32px; width: 32px; }
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .nav-links a { color: beige; font-weight: 500; cursor: none; transition: color .15s, transform .15s; }
+    .nav-links a:hover { color: white; transform: translateY(-1px); }
+    .nav-links a.active { border-bottom: 2px solid beige; padding-bottom: 2px; }
+
+    /* ===== PAGE SYSTEM ===== */
+    .page { display: none; }
+    .page.active { display: block; animation: pageIn .5s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      padding-top: 100px;
+      padding-bottom: 15%;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Floating particles canvas */
+    #particles-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero .container { position: relative; z-index: 1; }
+
+    .hero-inner {
+      text-align: center;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-image: url(Untitled\ design.jpg);
+      width: 95%;
+      max-width: 1500px;
+      min-height: 95%;
+      padding: 150px;
+      border-radius: 50px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      animation: heroFloat 6s ease-in-out infinite;
+    }
+    @keyframes heroFloat {
+      0%, 100% { box-shadow: 0 20px 60px rgba(0,0,128,0.2); }
+      50% { box-shadow: 0 30px 80px rgba(0,0,128,0.35); transform: translateY(-4px); }
+    }
+
+    /* Shimmer overlay on hero */
+    .hero-inner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 50%, rgba(255,255,255,0.03) 100%);
+      border-radius: 50px;
+      pointer-events: none;
+    }
+
+    .hero h1 {
+      font-size: 2.6rem; line-height: 1.2; margin-bottom: 20px; color: beige;
+      animation: heroTitleIn 1s cubic-bezier(0.22,1,0.36,1) 0.2s both;
+    }
+    @keyframes heroTitleIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .hero-sub {
+      max-width: 640px; margin: 0 auto 32px; color: white; font-size: 1.05rem;
+      animation: heroTitleIn 1s cubic-bezier(0.22,1,0.36,1) 0.4s both;
+    }
+    .hero-cta {
+      display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 56px;
+      animation: heroTitleIn 1s cubic-bezier(0.22,1,0.36,1) 0.6s both;
+    }
+    .hero-stats {
+      display: flex; justify-content: center; gap: 60px; flex-wrap: wrap;
+      animation: heroTitleIn 1s cubic-bezier(0.22,1,0.36,1) 0.8s both;
+    }
+    .hero-stats > div { text-align: center; }
+    .hero-stats strong { display: block; font-size: 1.8rem; color: beige; font-weight: 800; }
+    .hero-stats span { color: white; font-size: 0.9rem; }
+
+    /* ===== HERO LOGO SILHOUETTE ===== */
+    .hero-logo-silhouette {
+      position: absolute;
+      right: -60px; bottom: -60px;
+      width: 320px; height: 320px;
+      object-fit: contain;
+      opacity: 0.07;
+      filter: blur(1px) drop-shadow(0 0 40px rgba(20,184,166,0.6));
+      pointer-events: none;
+      animation: siluetFloat 8s ease-in-out infinite;
+    }
+    @keyframes siluetFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.07; }
+      50% { transform: translateY(-16px) rotate(6deg); opacity: 0.12; }
+    }
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 16px;
+    }
+    .bento-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 28px 24px;
+      transition: transform .3s cubic-bezier(0.22,1,0.36,1), box-shadow .3s ease, border-color .3s;
+    }
+    .bento-card:hover {
+      transform: translateY(-6px) scale(1.01);
+      box-shadow: 0 20px 40px rgba(0,0,128,0.15);
+      border-color: rgba(0,0,128,0.2);
+    }
+    .bento-tall {
+      grid-column: 1; grid-row: 1 / 3;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      text-align: center; min-height: 320px;
+    }
+    .bento-wide { grid-column: 2 / 4; grid-row: 1; }
+    .bento-sm { grid-column: auto; grid-row: 2; }
+    .bento-card .card-icon { font-size: 2rem; margin-bottom: 12px; transition: transform 0.3s ease; }
+    .bento-card:hover .card-icon { transform: scale(1.2) rotate(5deg); }
+    .bento-card h3 { margin-bottom: 8px; font-size: 1.05rem; }
+    .bento-card p { color: #475569; font-size: 0.95rem; }
+
+    /* ===== MODULES ===== */
+    .modules { display: grid; gap: 14px; max-width: 800px; margin: 0 auto; }
+    .module {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 0 22px; transition: border-color .2s, transform .2s, box-shadow .2s;
+    }
+    .module:hover { border-color: #0f766e; transform: translateX(4px); box-shadow: -4px 0 20px rgba(15,118,110,0.1); }
+    .module summary {
+      display: flex; align-items: center; gap: 16px;
+      padding: 18px 0; cursor: none; font-weight: 600; list-style: none;
+    }
+    .module summary::-webkit-details-marker { display: none; }
+    .module summary::after { content: "+"; margin-left: auto; font-size: 1.4rem; color: #0f766e; transition: transform 0.3s ease; }
+    .module[open] summary::after { content: "−"; transform: rotate(180deg); }
+    .module .num { background: #0f766e; color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 0.85rem; flex-shrink: 0; }
+    .module .modul-title { flex: 1; text-align: left; }
+    .module .sesi { margin-right: 12px; font-size: 0.85rem; color: #64748b; font-weight: 500; min-width: 50px; text-align: right; flex-shrink: 0; white-space: nowrap; }
+    .module p { padding: 0 0 18px 50px; color: #475569; }
+
+    /* ===== REASONS ===== */
+    .reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; padding-top: 10px; padding-bottom: 10px; }
+    .reason {
+      background:white; border-left: 4px solid navy;
+      padding: 22px 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); max-height: 250px;
+      transition: transform .3s ease, box-shadow .3s ease, border-color .3s;
+    }
+    .reason:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,128,0.1); border-color: #0f766e; }
+    .reason h3 { margin-bottom: 10px; font-size: 1.1rem; color: #0f766e; }
+    .reason p { color: #334155; margin-bottom: 10px; }
+    .reason blockquote {
+      font-style: italic; color: #64748b; border-left: 3px solid #14b8a6;
+      padding-left: 12px; margin-top: 10px; font-size: 0.95rem;
+    }
+
+    /* ===== CARDS GRID ===== */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+    .card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 28px 22px; text-align: center; transition: transform .3s cubic-bezier(0.22,1,0.36,1), box-shadow .3s;
+    }
+    .card:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 20px 40px rgba(0,0,128,0.12); }
+    .card-icon { font-size: 2rem; margin-bottom: 12px; display: inline-block; transition: transform 0.4s cubic-bezier(0.22,1,0.36,1); }
+    .card:hover .card-icon { transform: scale(1.25) rotate(-8deg); }
+    .card h3 { margin-bottom: 8px; font-size: 1.05rem; }
+    .card p { color: #475569; font-size: 0.95rem; }
+
+    /* ===== PRICING ===== */
+    .pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; align-items: stretch; }
+    .price-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 28px 22px; text-align: center; position: relative;
+      display: flex; flex-direction: column;
+      transition: transform .3s cubic-bezier(0.22,1,0.36,1), box-shadow .3s;
+    }
+    .price-card:hover { transform: translateY(-8px); box-shadow: 0 24px 50px rgba(0,0,128,0.15); }
+    .price-card h4 { font-size: 1rem; color: #475569; margin-bottom: 10px; }
+    .price-amount { font-size: 1.6rem; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
+    .price-note { color: #64748b; font-size: 0.9rem; }
+    .price-card.highlight {
+      background: linear-gradient(135deg, navy 0%, blue 100%);
+      color: #fff; border: none; transform: scale(1.03);
+    }
+    .price-card.highlight:hover { transform: scale(1.03) translateY(-8px); }
+    .price-card.highlight h4,
+    .price-card.highlight .price-amount,
+    .price-card.highlight .price-note { color: #fff; }
+    .price-card.highlight .price-amount { font-size: 1.9rem; }
+    .price-card.highlight .btn-primary { background: #fff; color: #0f766e; }
+    .price-card.highlight .btn-primary:hover { background: #f0fdfa; }
+    .badge {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: #fbbf24; color: #78350f; padding: 4px 14px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;
+      animation: badgePulse 2s ease-in-out infinite;
+    }
+    @keyframes badgePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(251,191,36,0); }
+    }
+
+    /* ===== FORM ===== */
+    .daftar-wrap {
+      max-width: 520px; margin: 0 auto;
+      background: #fff; border: 1px solid #e2e8f0;
+      border-radius: 20px; padding: 40px 36px;
+      box-shadow: 0 8px 30px rgba(15,118,110,0.08);
+    }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 1rem; font-family: inherit;
+      transition: border-color .2s, box-shadow .2s, transform .2s; outline: none;
+      color: #0f172a;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12);
+      transform: scale(1.01);
+    }
+    .form-group textarea { resize: vertical; min-height: 90px; }
+    .form-success {
+      display: none; text-align: center; padding: 24px;
+      background: #f0fdfa; border-radius: 12px; margin-top: 20px;
+    }
+    .form-success .checkmark { font-size: 2.5rem; margin-bottom: 10px; animation: checkBounce 0.6s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes checkBounce {
+      0% { transform: scale(0) rotate(-20deg); }
+      60% { transform: scale(1.3) rotate(10deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    .form-success h3 { color: #0f766e; margin-bottom: 6px; }
+    .form-success p { color: #475569; }
+
+    /* ===== FOOTER ===== */
+    .footer { background: black; color: #cbd5e1; padding: 40px 0 24px; padding-top: 15%; }
+    .footer-inner { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+    .footer .logo { color: beige; margin-bottom: 8px; }
+    .footer .muted { color: white; font-size: 0.9rem; }
+    .footer-links { display: flex; flex-direction: column; gap: 8px; }
+    .footer-links a { color: #cbd5e1; cursor: none; transition: color .2s, transform .2s; display: inline-block; }
+    .footer-links a:hover { color: beige; transform: translateX(4px); }
+    .copy {
+      grid-column: 1 / -1; text-align: center; border-top: 1px solid #1e293b;
+      padding-top: 20px; margin-top: 20px; font-size: 0.85rem; color: #64748b;
+    }
+
+    /* ===== PAGE HEADER ===== */
+    .page-header {
+      background: linear-gradient(135deg, black 0%, navy 100%);
+      padding: 80px 0 40px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .page-header::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(0,0,255,0.2), transparent 70%);
+      pointer-events: none;
+    }
+    .page-header h1 { font-size: 2.2rem; color: beige; margin-bottom: 10px; position: relative; z-index: 1; }
+    .page-header p { color: white; max-width: 540px; margin: 0 auto; position: relative; z-index: 1; }
+    .breadcrumb { font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; position: relative; z-index: 1; }
+    .breadcrumb span { color: #0f766e; cursor: none; }
+    .breadcrumb span:hover { text-decoration: underline; }
+
+    /* ===== PROGRESS BAR (top of page) ===== */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, beige, navy);
+      z-index: 9999;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 720px) {
+      body { cursor: auto; }
+      .cursor-dot, .cursor-ring { display: none; }
+      .nav-links { gap: 14px; font-size: 0.9rem; }
+      .nav-links li:nth-child(2), .nav-links li:nth-child(3) { display: none; }
+      .hero h1 { font-size: 1.9rem; }
+      .hero-stats { gap: 30px; }
+      .section-title { font-size: 1.6rem; }
+      .price-card.highlight { transform: none; }
+      .price-card.highlight:hover { transform: translateY(-8px); }
+      .footer-inner { grid-template-columns: 1fr; }
+      .daftar-wrap { padding: 28px 20px; }
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-tall, .bento-wide, .bento-sm { grid-column: 1; grid-row: auto; }
+      .hero-inner { padding: 60px 24px; }
+      .nav-links a { cursor: auto; }
+      .btn, .btn-small, .logo, .module summary, .footer-links a { cursor: pointer; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div id="progress-bar"></div>
+
+<!-- Custom Cursor -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar" id="navbar">
+  <div class="container">
+    <div class="nav-inner">
+      <div class="logo" onclick="goPage('home')">
+        <img src="logo.png" alt="Cerdana Logo" class="logo-img" />
+        Cerdana
+      </div>
+      <ul class="nav-links">
+        <li><a onclick="goPage('modul')" id="nav-modul">Modul</a></li>
+        <li><a onclick="goPage('metode')" id="nav-metode">Metode</a></li>
+        <li><a onclick="goPage('harga')" id="nav-harga">Harga</a></li>
+        <li><a class="btn-small" onclick="goPage('daftar')" id="nav-daftar">Daftar</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================ -->
+<!--  PAGE: HOME                                                  -->
+<!-- ============================================================ -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <canvas id="particles-canvas"></canvas>
+    <div class="container">
+      <div class="hero-inner">
+        <img src="logo.png" alt="" class="hero-logo-silhouette" aria-hidden="true" />
+        <h1>Cerdana<br></h1>
+        <p class="hero-sub">Program literasi keuangan digital untuk generasi muda Indonesia</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary btn-lg" onclick="goPage('harga')">Daftar Sekarang</button>
+          <button class="btn btn-ghost btn-lg" onclick="goPage('modul')">Lihat Kurikulum</button>
+        </div>
+        <div class="hero-stats">
+          <div><strong class="counter" data-target="2400">0</strong><span>Alumni Aktif</span></div>
+          <div><strong class="counter" data-target="94" data-suffix="%">0</strong><span>Tingkat Kepuasan</span></div>
+          <div><strong>30 Hari</strong><span>Durasi Program</span></div>
+          <div><strong class="counter" data-target="5">0</strong><span>Modul Lengkap</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title reveal">Kenapa Memilih Cerdana?</h2>
+      <p class="section-sub reveal reveal-delay-1">Bukan sekadar video tutorial — ini pengalaman belajar yang nyata.</p>
+
+      <div class="bento-grid">
+        <div class="bento-card bento-tall reveal reveal-left">
+          <div class="card-icon">💰</div>
+          <h3>Satu-satunya investasi yang tidak bisa dirampas</h3>
+          <p>Saham bisa turun. Tabungan bisa habis. Tapi ilmu yang sudah masuk ke kepala tidak bisa diambil siapapun. Cerdana bukan pengeluaran — ini investasi paling aman yang bisa dilakukan seseorang di usia muda.</p>
+        </div>
+        <div class="bento-card bento-wide reveal reveal-delay-1">
+          <div class="card-icon">🇮🇩</div>
+          <h3>Dibuat untuk kondisi nyata Indonesia, bukan buku teks Amerika</h3>
+          <p>Semua simulasi menggunakan angka lokal: UMK Medan, harga kos Sumatera, platform fintech yang benar-benar ada di HP kamu. Relevansi adalah kunci pembelajaran yang bertahan lama.</p>
+        </div>
+        <div class="bento-card bento-sm reveal reveal-delay-2">
+          <div class="card-icon">📱</div>
+          <h3>Langsung praktik, bukan sekadar teori</h3>
+          <p>Di setiap sesi ada satu aksi nyata yang langsung dilakukan: aktivasi nabung otomatis, beli reksa dana pertama, cek skor kredit OJK.</p>
+        </div>
+        <div class="bento-card bento-sm reveal reveal-delay-3">
+          <div class="card-icon">🤝</div>
+          <h3>Komunitas yang membuat bertahan jadi mudah</h3>
+          <p>Belajar sendirian mudah menyerah. Di Cerdana, peserta punya kelompok belajar, mentor, dan komunitas alumni yang saling mendukung.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ -->
+<!--  PAGE: MODUL                                                 -->
+<!-- ============================================================ -->
+<div class="page" id="page-modul">
+  <div class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><span onclick="goPage('home')">Beranda</span> / Modul</div>
+      <h1>📚 Kurikulum Lengkap</h1>
+      <p>12 modul terstruktur dari dasar hingga mahir. Dirancang agar kamu bisa langsung praktek.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="modules">
+        <details class="module reveal"><summary><span class="num">01</span><span class="modul-title">Kenali dirimu & uangmu</span><span class="sesi">4 sesi</span></summary><p>Membangun pola pikir yang benar sebelum memulai. Meliputi growth mindset, manajemen waktu belajar, dan cara memaksimalkan setiap sesi live.</p></details>
+        <details class="module reveal reveal-delay-1"><summary><span class="num">02</span><span class="modul-title">Menabung & darurat finansial</span><span class="sesi">4 sesi</span></summary><p>Strategi menabung efektif dan membangun dana darurat yang cukup untuk melindungi kamu dari situasi tidak terduga.</p></details>
+        <details class="module reveal reveal-delay-2"><summary><span class="num">03</span><span class="modul-title">Investasi untuk pemula</span><span class="sesi">5 sesi</span></summary><p>Dari reksa dana hingga saham. Kamu akan belajar cara investasi yang aman dan sesuai profil risiko kamu.</p></details>
+        <details class="module reveal reveal-delay-3"><summary><span class="num">04</span><span class="modul-title">Hutang & kredit yang sehat</span><span class="sesi">4 sesi</span></summary><p>Pahami perbedaan hutang produktif dan konsumtif, serta cara mengelola cicilan tanpa stres.</p></details>
+        <details class="module reveal reveal-delay-4"><summary><span class="num">05</span><span class="modul-title">Ekonomi digital & peluang masa depan</span><span class="sesi">3 sesi</span></summary><p>Peluang di era digital: side hustle, freelance, hingga passive income yang relevan untuk generasi muda Indonesia.</p></details>
+      </div>
+      <div class="reveal" style="text-align:center; margin-top:48px;">
+        <button class="btn btn-primary btn-lg" onclick="goPage('daftar')">Mulai Belajar Sekarang →</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ -->
+<!--  PAGE: METODE                                                -->
+<!-- ============================================================ -->
+<div class="page" id="page-metode">
+  <div class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><span onclick="goPage('home')">Beranda</span> / Metode</div>
+      <h1>🧠 Metode Belajar</h1>
+      <p>Pendekatan yang kami gunakan terbukti efektif untuk semua latar belakang.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title reveal">Cara Belajar di Cerdana</h2>
+      <p class="section-sub reveal reveal-delay-1">Bukan belajar pasif — kamu aktif, praktek, dan dapat feedback nyata.</p>
+      <div class="grid-4">
+        <div class="card reveal reveal-delay-1"><div class="card-icon">🎬</div><h3>Blended learning</h3><p>Teori via video pendek, diskusi & praktik tatap muka atau live Zoom. Cocok untuk peserta yang sibuk kerja.</p></div>
+        <div class="card reveal reveal-delay-2"><div class="card-icon">💻</div><h3>Studi kasus lokal</h3><p>"Si A kerja di Medan, gaji 3,5 juta, bagaimana dia bisa nabung & investasi?" — lebih mudah dicerna.</p></div>
+        <div class="card reveal reveal-delay-3"><div class="card-icon">✅</div><h3>Worksheet interaktif</h3><p>Setiap sesi ada worksheet digital yang langsung bisa diisi dengan data keuangan kamu sendiri.</p></div>
+        <div class="card reveal reveal-delay-4"><div class="card-icon">🗂️</div><h3>Mini quiz sesi</h3><p>5 soal via Kahoot. Berfungsi sebagai evaluasi sekaligus mengulang poin penting secara fun.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title reveal">Kenapa Metode Ini Berhasil?</h2>
+      <p class="section-sub reveal reveal-delay-1">Didukung riset dan terbukti pada 2.400+ alumni kami.</p>
+      <div class="reasons">
+        <div class="reason reveal reveal-left reveal-delay-1">
+          <h3>🔁 Pengulangan Aktif</h3>
+          <p>Materi diulang dalam konteks berbeda — teks, video, praktek — agar benar-benar melekat.</p>
+          <blockquote>"Setelah ikut Cerdana, saya nggak cuma hafal — saya benar-benar paham."<br>— Rizky, alumni batch 7</blockquote>
+        </div>
+        <div class="reason reveal reveal-delay-2">
+          <h3>👁️ Review Mentor Langsung</h3>
+          <p>Bukan AI, bukan template — feedback personal yang jujur dari mentor berpengalaman.</p>
+          <blockquote>"Satu review-nya bikin saya ngerti lebih banyak dari 10 video YouTube."<br>— Anisa, alumni batch 9</blockquote>
+        </div>
+        <div class="reason reveal reveal-right reveal-delay-3">
+          <h3>🤝 Belajar Bersama Komunitas</h3>
+          <p>Diskusi di forum dan komunitas aktif. Belajar jadi lebih cepat kalau dilakukan bareng.</p>
+          <blockquote>"Teman-teman komunitas Cerdana yang bantu saya bertahan!"<br>— Dita, alumni batch 5</blockquote>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ -->
+<!--  PAGE: HARGA                                                 -->
+<!-- ============================================================ -->
+<div class="page" id="page-harga">
+  <div class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><span onclick="goPage('home')">Beranda</span> / Harga</div>
+      <h1>💰 Pilihan Paket</h1>
+      <p>Investasi terbaik untuk karirmu. Pilih paket yang paling sesuai dengan kebutuhanmu.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="pricing">
+        <div class="price-card reveal reveal-left">
+          <h4>Starter</h4>
+          <div class="price-amount">Rp 99rb</div>
+          <div class="price-note">Pintu Masuk untuk yang masih ragu.</div>
+          <ul style="margin: 20px 0; color: #475569; font-size:0.95rem; line-height:2;">
+            <li>✅ Modul 1</li>
+            <li>✅ Worksheet Budgeting digital</li>
+            <li>✅ Sertifikat e-modul</li>
+          </ul>
+          <button class="btn btn-ghost btn-block" onclick="goPage('daftar')">Pilih Paket Ini</button>
+        </div>
+        <div class="price-card highlight reveal reveal-scale reveal-delay-1">
+          <div class="badge">⭐ TERPOPULER</div>
+          <h4>Cerdana Full</h4>
+          <div class="price-amount">Rp 249rb</div>
+          <div class="price-note">Paket terbaik untuk yang serius berubah</div>
+          <ul style="margin: 20px 0; color: rgba(255,255,255,0.9); font-size:0.95rem; line-height:2;">
+            <li>✅ 5 Modul + 20 sesi lengkap</li>
+            <li>✅ Semua worksheet & Kalkulator</li>
+            <li>✅ Grup Komunitas Whatsapp</li>
+            <li>✅ Sertifikat resmi</li>
+            <li>✅ Live Q&A bulanan</li>
+          </ul>
+          <button class="btn btn-primary btn-block" onclick="goPage('daftar')">Pilih Paket Ini</button>
+        </div>
+        <div class="price-card reveal reveal-right reveal-delay-2">
+          <h4>Cerdana Pro</h4>
+          <div class="price-amount">Rp 499rb</div>
+          <div class="price-note">per bulan</div>
+          <ul style="margin: 20px 0; color: #475569; font-size:0.95rem; line-height:2;">
+            <li>✅ Semua fitur Cerdana Full</li>
+            <li>✅ 2x sesi mentoring pribadi</li>
+            <li>✅ Review rencana keuangan personal</li>
+            <li>✅ Akses materi update seumur program</li>
+            <li>✅ Prioritas batch berikutnya</li>
+          </ul>
+          <button class="btn btn-ghost btn-block" onclick="goPage('daftar')">Pilih Paket Ini</button>
+        </div>
+      </div>
+      <div class="reveal" style="text-align:center; margin-top:48px; color:#475569;">
+        <p>🔒 Pembayaran aman · 💳 Transfer Bank / QRIS / Kartu Kredit</p>
+        <p style="margin-top:8px;">Ada pertanyaan? <a href="mailto:halo@Cerdana.id" style="color:#0f766e; font-weight:600;">Hubungi kami</a></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ -->
+<!--  PAGE: DAFTAR                                                -->
+<!-- ============================================================ -->
+<div class="page" id="page-daftar">
+  <div class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><span onclick="goPage('home')">Beranda</span> / Daftar</div>
+      <h1>✍️ Daftar Sekarang</h1>
+      <p>Isi formulir di bawah ini. Tim kami akan menghubungimu dalam 1x24 jam.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="daftar-wrap reveal reveal-scale">
+        <div id="regForm">
+          <h3 style="margin-bottom:24px; font-size:1.2rem; color:#0f766e;">📋 Data Pendaftar</h3>
+          <div class="form-group">
+            <label for="nama">Nama Lengkap</label>
+            <input type="text" id="nama" placeholder="Contoh: Budi Santoso" />
+          </div>
+          <div class="form-group">
+            <label for="email">Email Aktif</label>
+            <input type="email" id="email" placeholder="budi@email.com" />
+          </div>
+          <div class="form-group">
+            <label for="hp">No. WhatsApp</label>
+            <input type="tel" id="hp" placeholder="08xxxxxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label for="paket">Pilihan Paket</label>
+            <select id="paket">
+              <option value="">— Pilih paket —</option>
+              <option value="starter">Starter — Rp 99rb</option>
+              <option value="full">Cerdana Full — Rp 249rb ⭐</option>
+              <option value="pro">Cerdana Pro — Rp 499rb</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="latar">Latar Belakang Kamu</label>
+            <select id="latar">
+              <option value="">— Pilih salah satu —</option>
+              <option>Mahasiswa</option>
+              <option>Pekerja Lepas</option>
+              <option>Pekerja Kantoran</option>
+              <option>Wirausaha</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="motivasi">Motivasi Bergabung (opsional)</label>
+            <textarea id="motivasi" placeholder="Ceritakan tujuanmu bergabung di Cerdana..."></textarea>
+          </div>
+          <button class="btn btn-primary" style="width:100%; padding:14px; font-size:1rem;" onclick="submitForm()">
+            Kirim Pendaftaran →
+          </button>
+          <p style="text-align:center; margin-top:14px; font-size:0.85rem; color:#94a3b8;">
+            🔒 Data kamu aman dan tidak akan disebarkan.
+          </p>
+        </div>
+        <div class="form-success" id="formSuccess">
+          <div class="checkmark">🎉</div>
+          <h3>Pendaftaran Berhasil!</h3>
+          <p>Terima kasih, <strong id="namaUser"></strong>! Tim Cerdana akan menghubungimu via WhatsApp atau email dalam 1x24 jam.</p>
+          <button class="btn btn-ghost" style="margin-top:20px;" onclick="goPage('home')">← Kembali ke Beranda</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div>
+        <div class="logo">
+          <img src="logo.png" alt="Cerdana Logo" class="logo-img" />
+          Cerdana
+        </div>
+        <p class="muted">Platform literasi keuangan digital<br>terpercaya untuk generasi Indonesia.</p>
+      </div>
+      <div>
+        <ul class="footer-links">
+          <li><a onclick="goPage('modul')">Kurikulum</a></li>
+          <li><a onclick="goPage('metode')">Metode Belajar</a></li>
+          <li><a onclick="goPage('harga')">Harga</a></li>
+          <li><a onclick="goPage('daftar')">Daftar</a></li>
+        </ul>
+      </div>
+      <div class="copy">© 2026 Cerdana · Dibuat dengan ❤️ di Indonesia</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  /* ===== CUSTOM CURSOR ===== */
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    dot.style.left = mouseX + 'px';
+    dot.style.top = mouseY + 'px';
+  });
+
+  function animateRing() {
+    ringX += (mouseX - ringX) * 0.12;
+    ringY += (mouseY - ringY) * 0.12;
+    ring.style.left = ringX + 'px';
+    ring.style.top = ringY + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  document.querySelectorAll('a, button, .btn, .bento-card, .card, .price-card, .module, .logo, .reason').forEach(el => {
+    el.addEventListener('mouseenter', () => ring.classList.add('hovered'));
+    el.addEventListener('mouseleave', () => ring.classList.remove('hovered'));
+  });
+
+  /* ===== SCROLL PROGRESS BAR ===== */
+  const progressBar = document.getElementById('progress-bar');
+  window.addEventListener('scroll', () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    progressBar.style.width = (scrollTop / docHeight * 100) + '%';
+
+    // Navbar style on scroll
+    document.getElementById('navbar').classList.toggle('scrolled', scrollTop > 50);
+  });
+
+  /* ===== SCROLL REVEAL ===== */
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  function initReveal() {
+    document.querySelectorAll('.reveal').forEach(el => {
+      el.classList.remove('visible');
+      revealObserver.observe(el);
+    });
+  }
+  initReveal();
+
+  /* ===== ANIMATED COUNTER ===== */
+  function animateCounter(el) {
+    const target = parseInt(el.dataset.target);
+    const suffix = el.dataset.suffix || (target > 100 ? '+' : '');
+    const duration = 1800;
+    const start = performance.now();
+
+    function update(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.floor(eased * target);
+      el.textContent = current.toLocaleString('id') + suffix;
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        counterObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  document.querySelectorAll('.counter').forEach(el => counterObserver.observe(el));
+
+  /* ===== PARTICLES ===== */
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+
+  function resizeCanvas() {
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.size = Math.random() * 2 + 0.5;
+      this.speedX = (Math.random() - 0.5) * 0.4;
+      this.speedY = (Math.random() - 0.5) * 0.4;
+      this.opacity = Math.random() * 0.5 + 0.1;
+    }
+    update() {
+      this.x += this.speedX;
+      this.y += this.speedY;
+      if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) this.reset();
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(245,245,220,${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < 60; i++) particles.push(new Particle());
+
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    // Draw connections
+    particles.forEach((p1, i) => {
+      particles.slice(i + 1).forEach(p2 => {
+        const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (dist < 100) {
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = `rgba(245,245,220,${0.08 * (1 - dist / 100)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      });
+    });
+    requestAnimationFrame(animateParticles);
+  }
+  animateParticles();
+
+  /* ===== PAGE NAVIGATION ===== */
+  function goPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const target = document.getElementById('page-' + id);
+    if (target) {
+      target.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Re-init reveal for new page elements
+      setTimeout(initReveal, 50);
+    }
+    document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+    const navEl = document.getElementById('nav-' + id);
+    if (navEl) navEl.classList.add('active');
+  }
+
+  /* ===== FORM SUBMIT ===== */
+  function submitForm() {
+    const nama = document.getElementById('nama').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const hp = document.getElementById('hp').value.trim();
+    const paket = document.getElementById('paket').value;
+
+    if (!nama || !email || !hp || !paket) {
+      // Shake animation on button
+      const btn = document.querySelector('#regForm .btn');
+      btn.style.animation = 'shake 0.4s ease';
+      setTimeout(() => btn.style.animation = '', 400);
+      alert('Harap isi semua kolom wajib (Nama, Email, No. WA, dan Paket).');
+      return;
+    }
+
+    document.getElementById('namaUser').textContent = nama;
+    document.getElementById('regForm').style.display = 'none';
+    const success = document.getElementById('formSuccess');
+    success.style.display = 'block';
+    success.style.animation = 'pageIn .5s cubic-bezier(0.22,1,0.36,1)';
+  }
+
+  /* ===== BUTTON RIPPLE ===== */
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      const rect = this.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const ripple = document.createElement('span');
+      ripple.style.cssText = `
+        position:absolute; border-radius:50%;
+        background:rgba(255,255,255,0.4);
+        width:0; height:0;
+        left:${x}px; top:${y}px;
+        transform:translate(-50%,-50%);
+        animation: rippleAnim 0.5s ease forwards;
+        pointer-events:none;
+      `;
+      this.style.position = 'relative';
+      this.style.overflow = 'hidden';
+      this.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 500);
+    });
+  });
+
+  /* Inject ripple keyframe */
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes rippleAnim {
+      to { width: 200px; height: 200px; opacity: 0; }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+  `;
+  document.head.appendChild(style);
+</script>
+
+</body>
+</html>
